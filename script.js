@@ -1,12 +1,12 @@
 // Picsora website settings
 // Replace the sample number below with your WhatsApp number, including country code.
 // Bangladesh example format: 8801XXXXXXXXX (do not include +, spaces, or dashes).
-const WHATSAPP_NUMBER = "8801XXXXXXXXX";
+const WHATSAPP_NUMBER = "8801333341777";
 
 const message = "Hello Picsora! I'm interested in the 2027 personalized desk calendar.";
 const whatsappLink = document.getElementById("whatsapp-link");
 
-if (WHATSAPP_NUMBER !== "8801XXXXXXXXX") {
+if (WHATSAPP_NUMBER !== "880133334177") {
   whatsappLink.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 } else {
   whatsappLink.addEventListener("click", (event) => {
