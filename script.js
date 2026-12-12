@@ -1,9 +1,10 @@
 
 // ========================================
-// PICSORA WEBSITE + FIREBASE AUTHENTICATION
+// PICSORA + FIREBASE GOOGLE AUTH
 // ========================================
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+import { initializeApp } from
+  "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
 
 import {
   getAuth,
@@ -11,11 +12,21 @@ import {
   signInWithPopup,
   onAuthStateChanged,
   signOut
-} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+} from
+  "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  serverTimestamp
+} from
+  "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
 // Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyC42UQ4qzsVZvwDh-gmaWNT-qU55zRTpfM",
+  apiKey: "AIzaSyC42UQ4QzsVZvwDh-gmaWNT-qU55zRTpfM",
   authDomain: "picsora-77828.firebaseapp.com",
   projectId: "picsora-77828",
   storageBucket: "picsora-77828.firebasestorage.app",
@@ -27,13 +38,15 @@ const firebaseConfig = {
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const provider = new GoogleAuthProvider();
+const db = getFirestore(app);
 
-// Picsora Admin email
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: "select_account" });
+
 const ADMIN_EMAIL = "mdwaseemracer@gmail.com";
 
 // ========================================
-// WHATSAPP SETTINGS
+// WEBSITE SETTINGS
 // ========================================
 
 const WHATSAPP_NUMBER = "8801333341777";
@@ -48,7 +61,6 @@ if (whatsappLink) {
     `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }
 
-// Copyright year
 const yearElement = document.getElementById("year");
 
 if (yearElement) {
@@ -56,14 +68,18 @@ if (yearElement) {
 }
 
 // ========================================
-// GOOGLE LOGIN / LOGOUT
+// ACCOUNT ELEMENTS
 // ========================================
 
 const loginButton = document.getElementById("google-login");
 const logoutButton = document.getElementById("google-logout");
 const accountStatus = document.getElementById("account-status");
+const accountPhoto = document.getElementById("account-photo");
 
-// Google login
+// ========================================
+// GOOGLE LOGIN
+// ========================================
+
 if (loginButton) {
   loginButton.addEventListener("click", async () => {
     loginButton.disabled = true;
@@ -72,51 +88,103 @@ if (loginButton) {
       await signInWithPopup(auth, provider);
     } catch (error) {
       console.error("Google login error:", error);
-      alert("Google login failed. Please try again.");
+      alert("Google login failed: " + error.message);
     } finally {
       loginButton.disabled = false;
     }
   });
 }
 
-// Google logout
+// ========================================
+// GOOGLE LOGOUT
+// ========================================
+
 if (logoutButton) {
   logoutButton.addEventListener("click", async () => {
+    logoutButton.disabled = true;
+
     try {
       await signOut(auth);
     } catch (error) {
       console.error("Logout error:", error);
-      alert("Logout failed. Please try again.");
+      alert("Logout failed: " + error.message);
+    } finally {
+      logoutButton.disabled = false;
     }
   });
 }
 
-// Monitor login status
-onAuthStateChanged(auth, (user) => {
+// ========================================
+// SAVE USER TO FIRESTORE
+// ========================================
+
+async function saveUserToFirestore(user) {
+  const userRef = doc(db, "users", user.uid);
+  const existingUser = await getDoc(userRef);
+
+  const userData = {
+    uid: user.uid,
+    name: user.displayName || "",
+    email: user.email || "",
+    photoURL: user.photoURL || "",
+    provider: "google",
+    lastLoginAt: serverTimestamp()
+  };
+
+  if (!existingUser.exists()) {
+    userData.createdAt = serverTimestamp();
+  }
+
+  await setDoc(userRef, userData, { merge: true });
+
+  console.log("Picsora user saved:", user.uid);
+}
+
+// ========================================
+// MONITOR AUTHENTICATION
+// ========================================
+
+onAuthStateChanged(auth, async (user) => {
   if (user) {
     if (loginButton) loginButton.hidden = true;
     if (logoutButton) logoutButton.hidden = false;
 
-    if (
-      user.email &&
-      user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
-    ) {
+    if (accountPhoto) {
+      accountPhoto.src = user.photoURL || "";
+      accountPhoto.hidden = !user.photoURL;
+    }
+
+    if (accountStatus) {
+      const isAdmin =
+        user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+
+      accountStatus.textContent = isAdmin
+        ? "Admin: " + user.email
+        : "Welcome, " + (user.displayName || user.email);
+    }
+
+    try {
+      await saveUserToFirestore(user);
+    } catch (error) {
+      console.error("Firestore user save error:", error);
       if (accountStatus) {
-        accountStatus.textContent =
-          "Admin account signed in: " + user.email;
-      }
-    } else {
-      if (accountStatus) {
-        accountStatus.textContent =
-          "Customer: " + (user.displayName || user.email);
+        accountStatus.textContent += " (profile save failed)";
       }
     }
+
   } else {
     if (loginButton) loginButton.hidden = false;
     if (logoutButton) logoutButton.hidden = true;
+
+    if (accountPhoto) {
+      accountPhoto.hidden = true;
+      accountPhoto.removeAttribute("src");
+    }
 
     if (accountStatus) {
       accountStatus.textContent = "Guest browsing";
     }
   }
 });
+
+console.log("Picsora Firebase initialized successfully.");
