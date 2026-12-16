@@ -25,11 +25,12 @@ import {
   "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
 // Firebase configuration
-const firebaseConfig const firebaseConfig = {
-  apiKey: "...",
-  authDomain: "...",
-  projectId: "...",
-  appId: "..."
+// Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyC42UQ4qzsVZvwDh-gmaWNT-qU55zRTpfM",
+  authDomain: "picsora-77828.firebaseapp.com",
+  projectId: "picsora-77828",
+  appId: "1:167168021193:web:0096eb44a545a765def318"
 };
 
 // Initialize Firebase
